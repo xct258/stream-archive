@@ -136,6 +136,20 @@ class WebDataTest(unittest.TestCase):
         self.assertEqual(summary["current_step"], "")
         self.assertTrue(summary["upload_ok"])
 
+    def test_summary_shows_daily_and_monthly_bv(self) -> None:
+        job = self._job(
+            "demo-both",
+            {},
+            outputs={
+                "upload": {"ok": True, "bvid": "BV1DAILY0001", "detail": "投稿成功 BV1DAILY0001"},
+                "append": {"vid": "BV1MONTH0001", "done": ["a.mp4"]},
+            },
+        )
+        summary = job_summary(job.to_dict())
+        # 列表主稿件只显示日投稿，月稿单独提供字段
+        self.assertEqual(summary["video_id"], "BV1DAILY0001")
+        self.assertEqual(summary["monthly_bvid"], "BV1MONTH0001")
+
     def test_job_summary_failed_and_running(self) -> None:
         failed = self._job("demo-failed", {"encode": "failed"})
         self.assertEqual(job_summary(failed.to_dict())["status"], "failed")

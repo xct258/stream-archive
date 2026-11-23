@@ -90,12 +90,12 @@ def _finished_at(steps: dict) -> str:
 
 
 def _video_id(outputs: dict) -> str:
-    """从投稿输出或月稿件映射里提取 BV/av 号。"""
-    append = outputs.get("append") or {}
-    if append.get("vid"):
-        return str(append["vid"])
-
+    """提取日投稿 BV/av 号；月稿单独用 monthly_bvid 字段。"""
     upload = outputs.get("upload") or {}
+    bvid = str(upload.get("bvid") or "")
+    if bvid:
+        return bvid
+
     detail = str(upload.get("detail") or "")
     match = VIDEO_ID_PATTERN.search(detail)
     return match.group(0) if match else ""
@@ -160,6 +160,7 @@ def job_summary(raw: dict) -> dict:
         "finished_at": finished,
         "upload_ok": bool((outputs.get("upload") or {}).get("ok")),
         "video_id": _video_id(outputs),
+        "monthly_bvid": str((outputs.get("append") or {}).get("vid") or ""),
         "review": {
             "kind": str(review.get("kind") or ""),
             "message": str(review.get("message") or ""),

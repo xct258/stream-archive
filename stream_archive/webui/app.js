@@ -591,7 +591,8 @@ const JobView = {
         </div>
         <div class="chips">
           <StatusBadge :status="data.status" />
-          <a v-if="data.video_id" class="chip" :href="videoUrl(data.video_id)" target="_blank" rel="noopener">稿件 {{ data.video_id }}</a>
+          <a v-if="data.video_id" class="chip" :href="videoUrl(data.video_id)" target="_blank" rel="noopener">日稿 {{ data.video_id }}</a>
+          <a v-if="data.monthly_bvid" class="chip" :href="videoUrl(data.monthly_bvid)" target="_blank" rel="noopener">月稿 {{ data.monthly_bvid }}</a>
         </div>
       </div>
 

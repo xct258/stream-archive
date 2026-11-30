@@ -219,6 +219,38 @@ class MonthlyTest(unittest.TestCase):
         self.assertTrue((work_dir / name).is_file())
         self.assertFalse((work_dir / "2026年11月20日19点59分13秒.mp4").exists())
 
+    def test_retry_recomputes_pages_and_resets_review(self) -> None:
+        save_vid_map(
+            self.map_file,
+            {map_key("演示主播", "2026-11"): "BV1AAAAAAAAA"},
+        )
+        job = self._job(
+            "demo-retry",
+            "2026年11月28日19点36分15秒",
+            ["a.mp4", "b.mp4"],
+        )
+        job.outputs["append"] = {
+            "vid": "BV1AAAAAAAAA",
+            "done": ["a.mp4"],
+            "created": False,
+            "pages_before": 5,
+        }
+        job.outputs["append_review"] = {"kind": "published", "pages": 20}
+        job.outputs["append_review_until"] = 123
+
+        with patch.dict(os.environ, self.env), patch(
+            "stream_archive.monthly.fetch_page_count", return_value=10
+        ):
+            detail, skipped = step_append_monthly(self.config, self.streamer, job)
+
+        self.assertFalse(skipped)
+        self.assertEqual(len(job.outputs["append"]["done"]), 2)
+        # 当前 10P，其中 1P 是上次已追加的，所以基线回推为 9
+        self.assertEqual(job.outputs["append"]["pages_before"], 9)
+        # 新分P需要重新审核和核对
+        self.assertNotIn("append_review", job.outputs)
+        self.assertNotIn("append_review_until", job.outputs)
+
     def test_disabled_is_skipped(self) -> None:
         self.streamer.append.enabled = False
         job = self._job("demo-3", "2026年11月14日12点00分00秒", ["a.mp4"])

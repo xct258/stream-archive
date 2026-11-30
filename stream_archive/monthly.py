@@ -216,6 +216,13 @@ def step_append_monthly(
             if pages is not None:
                 info["pages_before"] = pages
                 save_job(config.general.data_dir, job)
+    elif pending and done and vid:
+        # 上次追加到一半失败后重试：这期间可能已有别的场次追加，
+        # 原来的 pages_before 已经过时，用当前分P数回推基线。
+        pages = fetch_page_count(streamer.upload.cookies, vid)
+        if pages is not None:
+            info["pages_before"] = max(0, pages - len(done))
+            save_job(config.general.data_dir, job)
 
     used: set[str] = set()
     created = False
@@ -297,8 +304,20 @@ def step_append_monthly(
 
     # 记录追加完成时间：审核观察期从这里开始算，而不是任务创建时间
     info["finished_at"] = int(time.time())
-    save_job(config.general.data_dir, job)
-
     added = len(pending) + (1 if created else 0)
+
+    if added > 0:
+        # 追加了新的分P，旧的审核/分P核对结果已经过期，重新跟踪
+        for key in (
+            "append_review",
+            "append_review_until",
+            "append_review_first_at",
+            "append_review_attempts",
+            "append_review_next_at",
+            "append_review_last_check",
+            "append_review_stopped_at",
+        ):
+            job.outputs.pop(key, None)
+    save_job(config.general.data_dir, job)
     action = "新建并追加" if created else "追加"
     return f"{action} {added} 个文件到 {vid}（{month} 共 {len(done)} 个）", False

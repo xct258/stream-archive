@@ -21,6 +21,7 @@ from stream_archive.pipeline import (
     process_source_dir,
     step_archive,
     step_duration_check,
+    step_remux,
     step_scan,
     upload_candidates,
 )
@@ -167,6 +168,33 @@ class PipelineTest(unittest.TestCase):
         job.outputs["encoded"] = [str(encoded)]
 
         self.assertEqual(upload_candidates(job, streamer), [encoded])
+
+    # ---- FLV 归档 ----
+    def test_remux_skipped_when_archive_keeps_flv(self) -> None:
+        streamer = self.config.streamer_by_id("a")
+        assert streamer is not None
+        streamer.archive.remux = False
+
+        work_dir = self.root / "work-flv"
+        work_dir.mkdir(parents=True)
+        (work_dir / "v.flv").write_bytes(b"x")
+        job = Job(
+            id="t",
+            streamer_id="a",
+            platform="录播姬",
+            streamer="主播A",
+            stream_title="标题",
+            start_time="2026年12月1日19点00分00秒",
+            source_dir="",
+            work_dir=str(work_dir),
+        )
+
+        detail, skipped = step_remux(self.config, streamer, job, LOGGER)
+
+        self.assertTrue(skipped)
+        self.assertIn("FLV", detail)
+        self.assertTrue((work_dir / "v.flv").is_file())
+        self.assertFalse((work_dir / "v.mp4").exists())
 
     # ---- 时长校验 ----
     def _duration_job(self) -> Job:

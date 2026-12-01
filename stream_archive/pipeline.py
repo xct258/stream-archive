@@ -504,7 +504,11 @@ def step_remux(
     """FLV -> MP4 无损封装。
 
     统一转成 MP4 有两个好处：biliup 上传更稳，弹幕压制少一次解码兼容问题。
+    纯存档节点可以关闭 remux，直接归档 FLV，需要时再转换。
     """
+    if not streamer.archive.remux:
+        return "已关闭 FLV→MP4 封装，按 FLV 归档", True
+
     work_dir = Path(job.work_dir)
     flv_files = sorted(work_dir.glob("*.flv"))
     if not flv_files:

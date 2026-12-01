@@ -110,6 +110,8 @@ class ArchiveConfig:
     delete_after_upload: bool = False
     # 清理旧录播时只删除视频/封面等，保留 XML 弹幕
     keep_xml: bool = False
+    # 是否把 FLV 无损封装成 MP4 后再归档；关闭后直接按 FLV 归档
+    remux: bool = True
 
 
 @dataclass
@@ -320,6 +322,16 @@ class Config:
                 raise ConfigError(f"主播 {streamer.id} 的 name 不能为空")
             if streamer.room_id is not None and streamer.room_id <= 0:
                 raise ConfigError(f"主播 {streamer.id} 的 room_id 必须大于 0")
+
+            if not streamer.archive.remux and (
+                streamer.danmaku.enabled
+                or streamer.upload.enabled
+                or streamer.append.enabled
+            ):
+                raise ConfigError(
+                    f"主播 {streamer.id} 关闭 remux 时不能同时启用"
+                    "弹幕压制、投稿或月稿追加"
+                )
 
             _validate_danmaku(streamer.danmaku, streamer.id)
             _validate_encode(streamer.encode, streamer.id)
@@ -548,6 +560,7 @@ def _parse_archive(section: dict[str, Any], label: str) -> ArchiveConfig:
         retention_count=_get_int(section, label, "retention_count", 10),
         delete_after_upload=_get_bool(section, label, "delete_after_upload", False),
         keep_xml=_get_bool(section, label, "keep_xml", False),
+        remux=_get_bool(section, label, "remux", True),
     )
 
 

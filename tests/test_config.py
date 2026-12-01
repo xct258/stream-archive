@@ -169,6 +169,33 @@ class ConfigTest(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+    def test_streamer_can_disable_remux(self) -> None:
+        text = self.path.read_text(encoding="utf-8").replace(
+            '[streamers.archive]\nretention_mode = "count"\nretention_count = 3',
+            '[streamers.danmaku]\nenabled = false\n\n'
+            '[streamers.archive]\nretention_mode = "count"\n'
+            'retention_count = 3\nremux = false',
+        )
+        self.path.write_text(text, encoding="utf-8")
+
+        config = load_config(self.path)
+        a = config.streamer_by_id("a")
+        b = config.streamer_by_id("b")
+        assert a is not None and b is not None
+        self.assertTrue(a.archive.remux)
+        self.assertFalse(b.archive.remux)
+
+    def test_remux_disabled_with_danmaku_rejected(self) -> None:
+        text = self.path.read_text(encoding="utf-8").replace(
+            '[streamers.archive]\nretention_mode = "count"\nretention_count = 3',
+            '[streamers.archive]\nretention_mode = "count"\n'
+            'retention_count = 3\nremux = false',
+        )
+        self.path.write_text(text, encoding="utf-8")
+
+        with self.assertRaises(ConfigError):
+            load_config(self.path)
+
     def test_invalid_retention_mode(self) -> None:
         text = self.path.read_text(encoding="utf-8").replace(
             "retention_days = 15", 'retention_mode = "weeks"\nretention_days = 15'

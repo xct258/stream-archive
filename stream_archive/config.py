@@ -124,7 +124,7 @@ class AppendConfig:
     # 追加哪个版本：raw=原文件（默认），pressed=投稿版
     source: str = "raw"
     # 标题/简介模板，可用 {streamer} {month} {month_cn}
-    title_template: str = "{streamer} {month_cn} 直播回放合集"
+    title_template: str = "{month_cn}直播回放合集"
     desc_template: str = "本稿件为{streamer}{month_cn}原版直播回放合集，每次直播追加为一个分P。"
     # 月稿件封面；留空则不传
     cover: str = ""
@@ -570,7 +570,7 @@ def _parse_append(section: dict[str, Any], label: str) -> AppendConfig:
         map_file=_get_str(section, label, "map_file", ""),
         source=_get_str(section, label, "source", "raw"),
         title_template=_get_str(
-            section, label, "title_template", "{streamer} {month_cn} 直播回放合集"
+            section, label, "title_template", "{month_cn}直播回放合集"
         ),
         desc_template=_get_str(
             section,

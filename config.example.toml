@@ -175,7 +175,7 @@ map_file = ""
 source = "raw"
 
 # 标题/简介模板，可用 {streamer} 主播归档名、{month}=2026-11、{month_cn}=2026年11月
-title_template = "{streamer} {month_cn} 直播回放合集"
+title_template = "{month_cn}直播回放合集"
 desc_template = "本稿件为{streamer}{month_cn}原版直播回放合集，每次直播追加为一个分P。"
 
 # 月稿件封面；留空则不传封面
